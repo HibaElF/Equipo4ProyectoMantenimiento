@@ -4,7 +4,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -25,10 +24,6 @@ import es.uclm.esibuy.backend.exceptions.ProductoAjenoException;
 import es.uclm.esibuy.backend.exceptions.ProductoConPedidosEnCursoException;
 import es.uclm.esibuy.backend.exceptions.ProductoNoEncontradoException;
 import es.uclm.esibuy.backend.exceptions.UsuarioNoEncontradoException;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 @RestControllerAdvice
 public class RegistrationExceptionHandler {
@@ -61,13 +56,7 @@ public class RegistrationExceptionHandler {
 
 	@ExceptionHandler(MethodArgumentNotValidException.class)
 	public ResponseEntity<ApiErrorResponse> handleValidation(MethodArgumentNotValidException exception) {
-		Map<String, List<String>> errors = new LinkedHashMap<>();
-		for (FieldError fieldError : exception.getBindingResult().getFieldErrors()) {
-			errors.computeIfAbsent(fieldError.getField(), field -> new ArrayList<>())
-					.add(fieldError.getDefaultMessage());
-		}
-		return ResponseEntity.badRequest()
-				.body(new ApiErrorResponse("Revisa los campos del formulario.", errors));
+		return ResponseEntity.badRequest().body(ErroresDeCampos.respuesta(exception));
 	}
 
 	@ExceptionHandler(UsuarioNoEncontradoException.class)

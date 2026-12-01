@@ -146,8 +146,9 @@ public class AuditoriaService {
                     resultado,
                     actor != null ? actor : valorDelContexto(ContextoLogFilter.MDC_USUARIO, ANONIMO),
                     objetivo,
-                    valorDelContexto(ContextoLogFilter.MDC_IP, "-"),
-                    valorDelContexto(ContextoLogFilter.MDC_CORRELATION_ID, "-"),
+                    new EventoAuditoria.Origen(
+                            valorDelContexto(ContextoLogFilter.MDC_IP, "-"),
+                            valorDelContexto(ContextoLogFilter.MDC_CORRELATION_ID, "-")),
                     detalles));
         } catch (RuntimeException exception) {
             LOGGER.error("No se pudo guardar el evento de auditoría {}.", tipo, exception);

@@ -27,6 +27,10 @@ public class EventoAuditoria {
 	private String correlationId;
 	private Map<String, String> detalles;
 
+	// Origen de la petición que produjo el evento. Solo agrupa parámetros: se guarda como dos campos.
+	public record Origen(String ip, String correlationId) {
+	}
+
 	public EventoAuditoria() {
 	}
 
@@ -36,16 +40,15 @@ public class EventoAuditoria {
 			String resultado,
 			String actor,
 			String objetivo,
-			String ip,
-			String correlationId,
+			Origen origen,
 			Map<String, String> detalles) {
 		this.fecha = fecha;
 		this.tipo = tipo;
 		this.resultado = resultado;
 		this.actor = actor;
 		this.objetivo = objetivo;
-		this.ip = ip;
-		this.correlationId = correlationId;
+		this.ip = origen.ip();
+		this.correlationId = origen.correlationId();
 		this.detalles = detalles;
 	}
 

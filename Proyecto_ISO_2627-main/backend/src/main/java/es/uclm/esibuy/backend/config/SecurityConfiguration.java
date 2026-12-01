@@ -205,6 +205,7 @@ public class SecurityConfiguration {
                                 .authorizeHttpRequests(authorize -> {
                                         permitirRutasPublicas(authorize);
                                         restringirPorRol(authorize);
+                                        restringirAdministracion(authorize);
                                 });
 
                 return http.build();
@@ -352,8 +353,12 @@ public class SecurityConfiguration {
 
                                                 .requestMatchers(
                                                                 "/vendedor/**")
-                                                .hasRole("VENDEDOR")
+                                                .hasRole("VENDEDOR");
+        }
 
+        private static void restringirAdministracion(
+                        AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry authorize) {
+                authorize
                                                 // Administración: rol ADMIN y el permiso concreto de cada operación.
                                                 .requestMatchers(
                                                                 HttpMethod.GET,

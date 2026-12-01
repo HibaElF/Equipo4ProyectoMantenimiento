@@ -31,7 +31,7 @@ class AlmacenAuditoriaTests {
     @Test
     void insertaElEventoSinModificarlo() {
         EventoAuditoria evento = new EventoAuditoria(
-                Instant.now(), "login_correcto", "exito", "actor", "u1", "203.0.113.9", "abc12345", Map.of());
+                Instant.now(), "login_correcto", "exito", "actor", "u1", new EventoAuditoria.Origen("203.0.113.9", "abc12345"), Map.of());
 
         almacen.insertar(evento);
 

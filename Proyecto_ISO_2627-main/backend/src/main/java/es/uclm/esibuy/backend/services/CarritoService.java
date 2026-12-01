@@ -152,7 +152,6 @@ public class CarritoService {
             }
             int cantidadActual = carrito.cantidadDe(idProducto);
             if (cantidad == null) {
-                // Eliminar la línea: se guarda el carrito y se devuelve todo lo reservado.
                 Carrito actualizado = carrito.sinProducto(idProducto);
                 carritoDAO.save(actualizado);
                 liberarStock(idProducto, cantidadActual);
@@ -206,9 +205,7 @@ public class CarritoService {
         for (var entrada : carrito.getProductos().entrySet()) {
             Producto producto = productoModificado != null && entrada.getKey().equals(productoModificado.getId())
                     ? productoModificado : productoDAO.findById(entrada.getKey()).orElse(null);
-            boolean esModificado = productoModificado != null && producto == productoModificado;
-            Integer maximo = producto == null ? null
-                    : esModificado ? maximoModificado : stockParaCliente(producto.getStock(), entrada.getValue());
+            Integer maximo = maximoDeLinea(producto, entrada.getValue(), productoModificado, maximoModificado);
             String aviso = comprobarDisponibilidad(producto, entrada.getValue(), cliente);
             if (aviso == null) {
                 LineaCarritoResponse linea = calcularLinea(producto, entrada.getValue(), cliente, maximo);
@@ -219,6 +216,18 @@ public class CarritoService {
             }
         }
         return new CarritoResponse(List.copyOf(lineas), importe);
+    }
+
+    // Sin producto no hay máximo; para el recién modificado se usa el calculado antes del cambio.
+    private static Integer maximoDeLinea(Producto producto, int enCarrito, Producto productoModificado,
+            int maximoModificado) {
+        if (producto == null) {
+            return null;
+        }
+        if (producto == productoModificado) {
+            return maximoModificado;
+        }
+        return stockParaCliente(producto.getStock(), enCarrito);
     }
 
     private LineaCarritoResponse lineaNoDisponible(String idProducto, int cantidad, Producto producto,

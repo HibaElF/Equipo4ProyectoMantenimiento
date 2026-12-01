@@ -82,7 +82,8 @@ class ProductoServiceHU18Tests {
     @BeforeEach
     void setUp() {
         productoService = new ProductoService(
-                productoDAO, vendedorDAO, categoriaDAO, validator, productoImagenService, clienteDAO, pedidoDAO, alertaService);
+                productoDAO, vendedorDAO, categoriaDAO, validator, productoImagenService, clienteDAO, pedidoDAO, alertaService,
+                FirmaImagenService.sinFirma());
     }
 
     @Test

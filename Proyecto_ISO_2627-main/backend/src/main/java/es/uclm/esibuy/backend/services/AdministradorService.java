@@ -1,11 +1,7 @@
 package es.uclm.esibuy.backend.services;
 
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
@@ -32,7 +28,6 @@ import es.uclm.esibuy.backend.exceptions.UsuarioNoEncontradoException;
 import es.uclm.esibuy.backend.model.Administrador;
 import es.uclm.esibuy.backend.model.Usuario;
 import es.uclm.esibuy.backend.exceptions.DatosNoValidosException;
-import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import es.uclm.esibuy.backend.validation.ImagenPerfilHttpsValidator;
 import es.uclm.esibuy.backend.validation.PatronesEntrada;
@@ -208,15 +203,7 @@ public class AdministradorService {
 			throw new InvalidRegistrationException();
 		}
 
-		// Errores por campo, con el mismo formato que el alta de cliente y de vendedor.
-		Map<String, List<String>> errores = new LinkedHashMap<>();
-		for (ConstraintViolation<RegistroAdministradorRequest> incumplimiento : validator.validate(request)) {
-			errores.computeIfAbsent(incumplimiento.getPropertyPath().toString(), campo -> new ArrayList<>())
-					.add(incumplimiento.getMessage());
-		}
-		if (!errores.isEmpty()) {
-			throw new InvalidRegistrationException(errores);
-		}
+		ValidacionAltaAdministrador.comprobar(validator, request);
 
 		passwordPolicy.validate(
 				request.contrasena(),

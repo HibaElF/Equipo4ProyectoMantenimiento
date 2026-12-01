@@ -19,7 +19,6 @@ import es.uclm.esibuy.backend.dao.ListaProductosDAO;
 import es.uclm.esibuy.backend.dao.PedidoDAO;
 import es.uclm.esibuy.backend.dao.ProductoDAO;
 import es.uclm.esibuy.backend.dao.UsuarioDAO;
-import es.uclm.esibuy.backend.dto.AlertaResponse;
 import es.uclm.esibuy.backend.dto.AlertasResponse;
 import es.uclm.esibuy.backend.exceptions.AlertaNoEncontradaException;
 import es.uclm.esibuy.backend.model.Alerta;
@@ -140,17 +139,16 @@ public class AlertaService {
             return;
         }
 
-        Instant ahora = Instant.now();
         List<Alerta> alertas = new ArrayList<>();
         if (!porCategoriaFavorita.isEmpty()) {
             String mensaje = "Nuevo producto en tu categoría favorita " + producto.getCategoria() + ": «"
                     + producto.getNombre() + "».";
-            alertas.addAll(crearAlertas(porCategoriaFavorita, producto, TipoAlerta.RECOMENDACION, mensaje, ahora));
+            alertas.addAll(crearAlertas(porCategoriaFavorita, producto, TipoAlerta.RECOMENDACION, mensaje));
         }
         if (!interesados.isEmpty()) {
             String mensaje = "Nuevo producto en " + producto.getCategoria() + " que te puede interesar: «"
                     + producto.getNombre() + "».";
-            alertas.addAll(crearAlertas(interesados, producto, TipoAlerta.RECOMENDACION, mensaje, ahora));
+            alertas.addAll(crearAlertas(interesados, producto, TipoAlerta.RECOMENDACION, mensaje));
         }
         alertaDAO.saveAll(alertas);
     }
@@ -198,24 +196,20 @@ public class AlertaService {
     }
 
     private AlertasResponse construirRespuesta(Cliente cliente) {
-        List<AlertaResponse> alertas = alertaDAO.findByClienteIdOrderByFechaDesc(cliente.getId()).stream()
-                .map(AlertaResponse::de)
-                .toList();
-        long noLeidas = alertas.stream().filter(alerta -> !alerta.leida()).count();
-        return new AlertasResponse(alertas, noLeidas);
+        return AlertasResponse.de(alertaDAO.findByClienteIdOrderByFechaDesc(cliente.getId()));
     }
 
     // Solo reciben alertas los clientes; un producto solo premium no se anuncia a los clientes estándar.
     private void avisar(Collection<String> usuarioIds, Producto producto, TipoAlerta tipo, String mensaje) {
-        alertaDAO.saveAll(crearAlertas(usuarioIds, producto, tipo, mensaje, Instant.now()));
+        alertaDAO.saveAll(crearAlertas(usuarioIds, producto, tipo, mensaje));
     }
 
     private List<Alerta> crearAlertas(Collection<String> usuarioIds, Producto producto, TipoAlerta tipo,
-            String mensaje, Instant fecha) {
+            String mensaje) {
         List<Alerta> alertas = new ArrayList<>();
         for (Usuario usuario : usuarioDAO.findAllById(usuarioIds)) {
             if (usuario instanceof Cliente cliente && (!producto.isSoloPremium() || cliente.isEsPremium())) {
-                alertas.add(new Alerta(cliente.getId(), tipo, producto.getId(), mensaje, fecha));
+                alertas.add(new Alerta(cliente.getId(), tipo, producto.getId(), mensaje, Instant.now()));
             }
         }
         return alertas;

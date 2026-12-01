@@ -88,8 +88,10 @@ class ExportacionDatosServiceTests {
         limites = mock(LoginAttemptStore.class);
         auditoria = mock(AuditoriaService.class);
         when(limites.reservar(anyString(), anyString(), any(), anyInt(), anyInt())).thenReturn(0);
-        servicio = new ExportacionDatosService(usuarioDAO, pedidoDAO, metodoPagoDAO, listaProductosDAO, carritoDAO,
-                valoracionDAO, productoDAO, limites, auditoria, Clock.fixed(AHORA, ZoneOffset.UTC));
+        servicio = new ExportacionDatosService(usuarioDAO,
+                new DatosClienteExportacion(pedidoDAO, metodoPagoDAO, listaProductosDAO, carritoDAO, valoracionDAO),
+                new DatosProfesionalExportacion(pedidoDAO, productoDAO, listaProductosDAO),
+                limites, auditoria, Clock.fixed(AHORA, ZoneOffset.UTC));
     }
 
     private static Cliente cliente(String id, String email) {

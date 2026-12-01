@@ -1,6 +1,7 @@
 package es.uclm.esibuy.backend.services;
 
 import java.util.List;
+import java.util.function.Supplier;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,6 +32,23 @@ final class EliminacionProducto {
         // Los pedidos finalizados no lo impiden: sus líneas guardan los datos del producto (T-26.3).
         if (pedidoDAO.existsByProductoIdAndEstadoIn(producto.getId(), ESTADOS_PEDIDO_EN_CURSO)) {
             throw new ProductoConPedidosEnCursoException();
+        }
+    }
+
+    // Guarda el producto y, si falla, borra la imagen que se acababa de subir.
+    static Producto guardarLimpiandoImagen(ProductoImagenService productoImagenService, String rutaImagen,
+            Supplier<Producto> guardado) {
+        try {
+            return guardado.get();
+        } catch (RuntimeException exception) {
+            if (rutaImagen != null) {
+                try {
+                    productoImagenService.eliminar(rutaImagen);
+                } catch (RuntimeException limpieza) {
+                    exception.addSuppressed(limpieza);
+                }
+            }
+            throw exception;
         }
     }
 

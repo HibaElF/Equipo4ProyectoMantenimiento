@@ -1,7 +1,5 @@
 package es.uclm.esibuy.backend.services;
 
-import java.text.Normalizer;
-import java.util.Comparator;
 import java.util.List;
 
 import org.springframework.security.access.AccessDeniedException;
@@ -16,50 +14,22 @@ import es.uclm.esibuy.backend.dao.VendedorDAO;
 import es.uclm.esibuy.backend.dto.ConsultarProductosResponse;
 import es.uclm.esibuy.backend.dto.CrearProductoRequest;
 import es.uclm.esibuy.backend.dto.CrearProductoResponse;
-import es.uclm.esibuy.backend.dto.FiltroProductosRequest;
 import es.uclm.esibuy.backend.dto.ModificarProductoRequest;
-import es.uclm.esibuy.backend.dto.ProductoAdministracionResponse;
-import es.uclm.esibuy.backend.dto.ProductoCatalogoResponse;
 import es.uclm.esibuy.backend.exceptions.EstadoProductoException;
 import es.uclm.esibuy.backend.exceptions.ProductoNoEncontradoException;
-import es.uclm.esibuy.backend.exceptions.StockModificadoException;
-import es.uclm.esibuy.backend.model.Cliente;
 import es.uclm.esibuy.backend.model.Producto;
 import es.uclm.esibuy.backend.model.Vendedor;
-import es.uclm.esibuy.backend.exceptions.DatosNoValidosException;
 import org.springframework.beans.factory.annotation.Autowired;
 import jakarta.validation.Validator;
 
 @Service
-public class ProductoService {
-    // Listado del administrador: por vendedor y después por nombre, sin distinguir mayúsculas.
-    private static final Comparator<Producto> ORDEN_ADMINISTRACION = Comparator
-            .comparing(Producto::getVendedor, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
-            .thenComparing(Producto::getNombre, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER));
-
-    private final ProductoDAO productoDAO;
+public class ProductoService extends ConsultaProductos {
     private final VendedorDAO vendedorDAO;
     private final CategoriaDAO categoriaDAO;
     private final Validator validar;
     private final ProductoImagenService productoImagenService;
-    private final ClienteDAO clienteDAO;
     private final PedidoDAO pedidoDAO;
-    private final FirmaImagenService firmaImagenes;
     private final AlertaService alertaService;
-
-    // Constructor sin firma de URLs, conservado para las pruebas que construyen el servicio con «new».
-    public ProductoService(
-            ProductoDAO productoDAO,
-            VendedorDAO vendedorDAO,
-            CategoriaDAO categoriaDAO,
-            Validator validar,
-            ProductoImagenService productoImagenService,
-            ClienteDAO clienteDAO,
-            PedidoDAO pedidoDAO,
-            AlertaService alertaService) {
-        this(productoDAO, vendedorDAO, categoriaDAO, validar, productoImagenService, clienteDAO, pedidoDAO,
-                alertaService, FirmaImagenService.sinFirma());
-    }
 
     @Autowired
     public ProductoService(
@@ -72,13 +42,11 @@ public class ProductoService {
             PedidoDAO pedidoDAO,
             AlertaService alertaService,
             FirmaImagenService firmaImagenes) {
-        this.firmaImagenes = firmaImagenes;
-        this.productoDAO = productoDAO;
+        super(productoDAO, clienteDAO, firmaImagenes);
         this.vendedorDAO = vendedorDAO;
         this.categoriaDAO = categoriaDAO;
         this.validar = validar;
         this.productoImagenService = productoImagenService;
-        this.clienteDAO = clienteDAO;
         this.pedidoDAO = pedidoDAO;
         this.alertaService = alertaService;
     }
@@ -91,96 +59,6 @@ public class ProductoService {
         return productoDAO.findByVendedor(vendedor.getNombreComercial()).stream()
                 .map(this::aConsultarProductosResponse)
                 .toList();
-    }
-
-    // HU-34: el administrador ve todos los productos (también los desactivados) en solo lectura.
-    public List<ProductoAdministracionResponse> consultarProductosParaAdministrador() {
-        return productoDAO.findAll().stream()
-                .sorted(ORDEN_ADMINISTRACION)
-                .map(this::aProductoAdministracionResponse)
-                .toList();
-    }
-
-    public List<ProductoCatalogoResponse> consultarProductosParaClientes(
-            String emailCliente,
-            FiltroProductosRequest filtros) {
-        boolean clientePremium = esClientePremiumActivo(emailCliente);
-        validarFiltros(filtros);
-
-        String nombre = normalizarBusqueda(filtros.nombre() == null ? "" : filtros.nombre().trim());
-        return productoDAO.findByEsVisibleTrue().stream()
-                .filter(producto -> nombre.isEmpty()
-                        || normalizarBusqueda(producto.getNombre()).contains(nombre))
-                .filter(producto -> filtros.categoria() == null || filtros.categoria().isBlank()
-                        || producto.getCategoria().equalsIgnoreCase(filtros.categoria().trim()))
-                .map(producto -> aProductoCatalogoResponse(producto, clientePremium))
-                .filter(producto -> filtros.precioMinimo() == null
-                        || (producto.precio() != null && producto.precio() >= filtros.precioMinimo()))
-                .filter(producto -> filtros.precioMaximo() == null
-                        || (producto.precio() != null && producto.precio() <= filtros.precioMaximo()))
-                .filter(producto -> filtros.disponible() == null
-                        || (Boolean.TRUE.equals(filtros.disponible()) ? producto.stock() > 0 : producto.stock() <= 0))
-                .toList();
-    }
-
-    public ProductoCatalogoResponse consultarDetalleParaCliente(String emailCliente, String idProducto) {
-        boolean clientePremium = esClientePremiumActivo(emailCliente);
-        Producto producto = productoDAO.findById(idProducto)
-                .filter(Producto::isEsVisible)
-                .orElseThrow(ProductoNoEncontradoException::new);
-
-        if (producto.isSoloPremium() && !clientePremium) {
-            throw new AccessDeniedException("Este producto solo está disponible para clientes Premium.");
-        }
-
-        return aProductoCatalogoResponse(producto, clientePremium);
-    }
-
-    // Solo un cliente activo consulta el catálogo. Del cliente solo interesa si es premium.
-    private boolean esClientePremiumActivo(String emailCliente) {
-        return clienteDAO.findByEmail(emailCliente)
-                .filter(cuenta -> cuenta.isActivada() && !cuenta.isBloqueada())
-                .map(Cliente::isEsPremium)
-                .orElseThrow(() -> new AccessDeniedException(
-                        "Solo un cliente activo puede consultar los productos."));
-    }
-
-    private static void validarFiltros(FiltroProductosRequest filtros) {
-        if (filtros == null) {
-            throw new DatosNoValidosException("Los filtros de productos son obligatorios.");
-        }
-        boolean minimoInvalido = filtros.precioMinimo() != null
-                && (!Double.isFinite(filtros.precioMinimo()) || filtros.precioMinimo() < 0);
-        boolean maximoInvalido = filtros.precioMaximo() != null
-                && (!Double.isFinite(filtros.precioMaximo()) || filtros.precioMaximo() < 0);
-        if (minimoInvalido || maximoInvalido) {
-            throw new DatosNoValidosException("Los filtros de precio deben ser valores positivos válidos.");
-        }
-        if (filtros.precioMinimo() != null
-                && filtros.precioMaximo() != null
-                && filtros.precioMinimo() > filtros.precioMaximo()) {
-            throw new DatosNoValidosException("El precio mínimo no puede superar el precio máximo.");
-        }
-    }
-
-    private ProductoCatalogoResponse aProductoCatalogoResponse(Producto producto, boolean clientePremium) {
-        int descuentoAplicado = PrecioProducto.descuentoAplicable(producto, clientePremium);
-        return new ProductoCatalogoResponse(
-                producto.getId(),
-                producto.getNombre(),
-                producto.getCategoria(),
-                producto.getStock(),
-                PrecioProducto.paraCliente(producto, clientePremium),
-                producto.getPrecio(),
-                producto.getDescuento(),
-                producto.getDescuentoPremium(),
-                descuentoAplicado,
-                !producto.isSoloPremium() || clientePremium ? producto.getDescripcion() : null,
-                firmaImagenes.firmar(producto.getImagen()),
-                producto.getVendedor(),
-                producto.isEsVisible(),
-                producto.isSoloPremium(),
-                !producto.isSoloPremium() || clientePremium);
     }
 
     private ConsultarProductosResponse aConsultarProductosResponse(Producto producto) {
@@ -202,22 +80,6 @@ public class ProductoService {
                 producto.isSoloPremium());
     }
 
-    private ProductoAdministracionResponse aProductoAdministracionResponse(Producto producto) {
-        return new ProductoAdministracionResponse(
-                producto.getId(),
-                producto.getNombre(),
-                producto.getCategoria(),
-                producto.getStock(),
-                producto.getDescripcion(),
-                producto.getPrecio(),
-                producto.getDescuento(),
-                producto.getDescuentoPremium(),
-                producto.isEsVisible(),
-                firmaImagenes.firmar(producto.getImagen()),
-                producto.isSoloPremium(),
-                producto.getVendedor());
-    }
-
     public CrearProductoResponse crearProducto(
             String emailVendedor,
             CrearProductoRequest request,
@@ -235,7 +97,8 @@ public class ProductoService {
         String rutaImagen = productoImagenService.guardar(imagen);
         producto.setImagen(rutaImagen);
 
-        Producto nuevoProducto = guardarEliminandoImagenSiFalla(producto, rutaImagen);
+        Producto nuevoProducto = EliminacionProducto.guardarLimpiandoImagen(productoImagenService, rutaImagen,
+                () -> productoDAO.save(producto));
         alertaService.recomendarNuevoProducto(nuevoProducto);
         return new CrearProductoResponse(
                 nuevoProducto.getNombre(),
@@ -258,7 +121,7 @@ public class ProductoService {
         Producto producto = buscarProductoPropio(vendedor, idProducto);
 
         int stockActual = producto.getStock();
-        int stockNuevo = stockAGuardar(request, stockActual);
+        int stockNuevo = ValidacionProducto.stockAGuardar(request, stockActual);
         Double precioAnterior = PrecioProducto.paraCliente(producto, false);
         boolean estabaDisponible = AlertaService.estaDisponible(producto);
 
@@ -277,19 +140,8 @@ public class ProductoService {
             producto.setImagen(imagenNueva);
         }
 
-        Producto productoModificado;
-        try {
-            productoModificado = productoDAO.actualizarDatos(producto, stockActual);
-        } catch (RuntimeException exception) {
-            if (imagenNueva != null) {
-                try {
-                    productoImagenService.eliminar(imagenNueva);
-                } catch (RuntimeException limpieza) {
-                    exception.addSuppressed(limpieza);
-                }
-            }
-            throw exception;
-        }
+        Producto productoModificado = EliminacionProducto.guardarLimpiandoImagen(productoImagenService,
+                imagenNueva, () -> productoDAO.actualizarDatos(producto, stockActual));
         if (imagenNueva != null) {
             productoImagenService.eliminar(imagenAnterior);
         }
@@ -304,42 +156,11 @@ public class ProductoService {
                 .orElseThrow(() -> new AccessDeniedException(mensajeAccesoDenegado));
     }
 
-    /*
-     * Gestión de stock: si el stock cambió mientras el vendedor tenía abierto el formulario (por ejemplo,
-     * por una venta), no se pisa. Si el vendedor no tocó el stock (o puso justo el actual) se conserva el
-     * actual; si lo cambió a otro valor, se le avisa con el stock actual para que lo revise.
-     */
-    private static int stockAGuardar(ModificarProductoRequest request, int stockActual) {
-        Integer stockAlAbrir = request.stockAnterior();
-        if (stockAlAbrir == null || stockAlAbrir == stockActual) {
-            return request.stock();
-        }
-        if (request.stock() == stockAlAbrir || request.stock() == stockActual) {
-            return stockActual;
-        }
-        throw new StockModificadoException(stockActual);
-    }
-
     // Un producto ajeno se trata como inexistente para no revelar productos de otros vendedores.
     private Producto buscarProductoPropio(Vendedor vendedor, String idProducto) {
         return productoDAO.findById(idProducto)
                 .filter(encontrado -> vendedor.getNombreComercial().equals(encontrado.getVendedor()))
                 .orElseThrow(ProductoNoEncontradoException::new);
-    }
-
-    private Producto guardarEliminandoImagenSiFalla(Producto producto, String rutaImagen) {
-        try {
-            return productoDAO.save(producto);
-        } catch (RuntimeException e) {
-            if (rutaImagen != null) {
-                try {
-                    productoImagenService.eliminar(rutaImagen);
-                } catch (RuntimeException errorLimpieza) {
-                    e.addSuppressed(errorLimpieza);
-                }
-            }
-            throw e;
-        }
     }
 
     public void activarProducto(String emailVendedor, String idProducto) {
@@ -375,18 +196,5 @@ public class ProductoService {
 
         productoDAO.delete(producto);
         EliminacionProducto.eliminarImagen(productoImagenService, producto.getImagen());
-    }
-
-    /*
-     * M22: la búsqueda no distingue mayúsculas ni tildes («raton» encuentra «Ratón»).
-     * Se compara siempre como texto literal (contains), nunca como expresión regular.
-     */
-    static String normalizarBusqueda(String texto) {
-        if (texto == null) {
-            return "";
-        }
-        return Normalizer.normalize(texto, Normalizer.Form.NFD)
-                .replaceAll("\\p{M}", "")
-                .toLowerCase(java.util.Locale.ROOT);
     }
 }

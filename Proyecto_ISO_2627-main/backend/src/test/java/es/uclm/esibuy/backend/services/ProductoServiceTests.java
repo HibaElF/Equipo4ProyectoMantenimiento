@@ -73,7 +73,8 @@ class ProductoServiceTests {
     @BeforeEach
     void setUp() {
         productoService = new ProductoService(
-                productoDAO, vendedorDAO, categoriaDAO, validator, productoImagenService, clienteDAO, pedidoDAO, alertaService);
+                productoDAO, vendedorDAO, categoriaDAO, validator, productoImagenService, clienteDAO, pedidoDAO, alertaService,
+                FirmaImagenService.sinFirma());
         lenient().when(validator.validate(any())).thenReturn(Collections.emptySet());
     }
 

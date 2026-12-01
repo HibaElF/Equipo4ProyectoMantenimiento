@@ -40,7 +40,7 @@ class AuditoriaControllerSecurityTests {
     void unAdministradorConsultaLosEventosPaginados() throws Exception {
         when(almacen.consultar(0, 20)).thenReturn(List.of(new EventoAuditoria(
                 Instant.parse("2026-11-20T10:00:00Z"), "usuario_bloqueado", "exito",
-                "0123456789abcdef", "usuario-7", "203.0.113.9", "abc12345-def6", Map.of())));
+                "0123456789abcdef", "usuario-7", new EventoAuditoria.Origen("203.0.113.9", "abc12345-def6"), Map.of())));
         when(almacen.contar()).thenReturn(1L);
 
         mockMvc.perform(get("/administrador/auditoria").with(user("admin@example.com").roles("ADMIN")))

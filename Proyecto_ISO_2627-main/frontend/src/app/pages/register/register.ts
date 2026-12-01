@@ -72,10 +72,10 @@ const optionalPhoneValidator =
 
 
 // El servidor exige una URL HTTPS de hasta 1000 caracteres.
-const optionalImageUrlValidator = Validators.compose([
+const optionalImageUrlValidator = [
   Validators.maxLength(1000),
   Validators.pattern(/^https:\/\/[^\s/]+(?:\/\S*)?$/i)
-])!;
+];
 
 
 const passwordRules = [

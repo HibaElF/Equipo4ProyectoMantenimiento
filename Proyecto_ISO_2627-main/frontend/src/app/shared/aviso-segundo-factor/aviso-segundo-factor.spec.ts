@@ -50,7 +50,8 @@ describe('AvisoSegundoFactor (T-27)', () => {
 
     const aviso = raiz.querySelector('.aviso-segundo-factor');
     expect(aviso).not.toBeNull();
-    expect(aviso?.getAttribute('role')).toBe('status');
+    // <output> tiene el rol implícito «status»: el texto se anuncia a los lectores de pantalla.
+    expect(aviso?.querySelector('output.aviso-texto')).not.toBeNull();
     expect(aviso?.textContent).toContain('segundo factor');
     const enlace = raiz.querySelector('.aviso-enlace') as HTMLAnchorElement;
     expect(enlace.getAttribute('href')).toBe('/perfil#segundo-factor-titulo');

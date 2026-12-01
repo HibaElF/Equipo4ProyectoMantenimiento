@@ -67,7 +67,8 @@ class BajaUsuarioServiceTests {
     @BeforeEach
     void configurar() {
         when(transacciones.getTransaction(any())).thenReturn(new SimpleTransactionStatus());
-        servicio = new BajaUsuarioService(clientes, vendedores, carritos, listas, alertas, metodos, pedidos, productos,
+        servicio = new BajaUsuarioService(clientes, vendedores,
+                new BorradoDatosUsuario(carritos, listas, alertas, metodos), pedidos, productos,
                 sesiones, imagenes, auditoria, transacciones);
     }
 

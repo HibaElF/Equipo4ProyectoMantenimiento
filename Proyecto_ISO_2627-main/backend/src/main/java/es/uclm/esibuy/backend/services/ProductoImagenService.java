@@ -218,10 +218,9 @@ public class ProductoImagenService {
             } finally {
                 lector.dispose();
             }
+        } catch (DatosNoValidosException e) {
+            throw e;
         } catch (RuntimeException e) {
-            if (e instanceof DatosNoValidosException) {
-                throw e;
-            }
             throw new DatosNoValidosException(MENSAJE_IMAGEN_NO_VALIDA);
         }
         if (imagen == null) {

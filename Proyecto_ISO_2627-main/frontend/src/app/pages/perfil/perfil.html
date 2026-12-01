@@ -98,7 +98,7 @@
             <p class="form-message" role="alert">{{ errorContrasena() }}</p>
           }
           @if (mensajeContrasena()) {
-            <p class="aviso aviso-exito" role="status">{{ mensajeContrasena() }}</p>
+            <output class="aviso aviso-exito">{{ mensajeContrasena() }}</output>
           }
 
           <button class="boton-principal" type="submit" [disabled]="cambiandoContrasena()">
