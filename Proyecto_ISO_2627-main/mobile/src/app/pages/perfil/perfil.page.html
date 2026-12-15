@@ -1,0 +1,109 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title>Mi perfil</ion-title>
+    <ion-buttons slot="end"><app-boton-alertas></app-boton-alertas></ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="recargar($event)">
+    <ion-refresher-content pullingText="Desliza para actualizar" refreshingSpinner="crescent"></ion-refresher-content>
+  </ion-refresher>
+
+  <section class="cabecera-perfil" aria-label="Tu cuenta">
+    @if (perfil(); as p) {
+      <app-avatar-perfil [imagen]="p.imagenPerfil" [nombre]="p.nombre"></app-avatar-perfil>
+      <h1 class="nombre">{{ p.nombre }} {{ p.apellidos }}</h1>
+      <p class="correo">{{ p.email }}</p>
+      <span class="chip-tipo" [class.premium]="p.esPremium">
+        @if (p.esPremium) {
+          <ion-icon name="star" aria-hidden="true"></ion-icon>
+        }
+        Cliente {{ p.esPremium ? 'Premium' : 'Normal' }}
+      </span>
+    } @else if (cargando()) {
+      <ion-skeleton-text [animated]="true" class="esqueleto-avatar"></ion-skeleton-text>
+      <ion-skeleton-text [animated]="true" class="esqueleto-linea"></ion-skeleton-text>
+    } @else if (error()) {
+      <div role="alert" class="error-carga">
+        <ion-text color="danger"><p>{{ error() }}</p></ion-text>
+        <ion-button fill="outline" size="small" (click)="cargar()">Reintentar</ion-button>
+      </div>
+    }
+  </section>
+
+  <!-- T-27: aviso para activar el segundo factor, como en la web. -->
+  <app-aviso-segundo-factor></app-aviso-segundo-factor>
+
+  <ion-list lines="full" inset="true">
+    <ion-list-header><ion-label>Mi cuenta</ion-label></ion-list-header>
+    <ion-item routerLink="/perfil/datos" [button]="true" detail="true">
+      <ion-icon name="person-circle-outline" slot="start" aria-hidden="true"></ion-icon>
+      <ion-label>Mis datos y foto</ion-label>
+    </ion-item>
+    <ion-item routerLink="/perfil/premium" [button]="true" detail="true">
+      <ion-icon name="star-outline" slot="start" aria-hidden="true"></ion-icon>
+      <ion-label>Cliente Premium</ion-label>
+      @if (perfil(); as p) {
+        <ion-note slot="end">{{ p.esPremium ? 'Activo' : 'No' }}</ion-note>
+      }
+    </ion-item>
+    <ion-item routerLink="/perfil/seguridad" [button]="true" detail="true">
+      <ion-icon name="shield-checkmark-outline" slot="start" aria-hidden="true"></ion-icon>
+      <ion-label>Seguridad, contraseña y segundo factor</ion-label>
+      @if (perfil(); as p) {
+        <ion-note slot="end">{{ p.totpActivado ? 'Activado' : 'Desactivado' }}</ion-note>
+      }
+    </ion-item>
+  </ion-list>
+
+  <ion-list lines="full" inset="true">
+    <ion-list-header><ion-label>Compras</ion-label></ion-list-header>
+    <ion-item routerLink="/perfil/direcciones" [button]="true" detail="true">
+      <ion-icon name="home-outline" slot="start" aria-hidden="true"></ion-icon>
+      <ion-label>Mis direcciones</ion-label>
+    </ion-item>
+    <ion-item routerLink="/perfil/metodos-pago" [button]="true" detail="true">
+      <ion-icon name="card-outline" slot="start" aria-hidden="true"></ion-icon>
+      <ion-label>Métodos de pago</ion-label>
+    </ion-item>
+    <ion-item routerLink="/listas" [button]="true" detail="true">
+      <ion-icon name="list-outline" slot="start" aria-hidden="true"></ion-icon>
+      <ion-label>Mis listas</ion-label>
+    </ion-item>
+  </ion-list>
+
+  <!-- T-24 y T-25: privacidad, igual que en el perfil de la web. -->
+  <ion-list lines="full" inset="true">
+    <ion-list-header><ion-label>Privacidad</ion-label></ion-list-header>
+    <ion-item button (click)="descargarMisDatos()" [disabled]="descargaEnCurso()" detail="false">
+      <ion-icon name="download-outline" slot="start" aria-hidden="true"></ion-icon>
+      <ion-label>
+        {{ descargaEnCurso() ? 'Preparando…' : 'Descargar mis datos' }}
+        <p>Copia de tus datos personales en formato JSON. Una vez por minuto.</p>
+      </ion-label>
+    </ion-item>
+    <ion-item routerLink="/politica-privacidad" [button]="true" detail="true">
+      <ion-icon name="document-text-outline" slot="start" aria-hidden="true"></ion-icon>
+      <ion-label>Política de privacidad</ion-label>
+    </ion-item>
+    <ion-item routerLink="/aviso-legal" [button]="true" detail="true">
+      <ion-icon name="document-text-outline" slot="start" aria-hidden="true"></ion-icon>
+      <ion-label>Aviso legal</ion-label>
+    </ion-item>
+  </ion-list>
+
+  <ion-list lines="full" inset="true">
+    <ion-item button (click)="confirmarCierreSesion()" detail="false">
+      <ion-icon name="log-out-outline" slot="start" color="danger" aria-hidden="true"></ion-icon>
+      <ion-label color="danger">Cerrar sesión</ion-label>
+    </ion-item>
+    <ion-item button (click)="iniciarBaja()" [disabled]="bajaEnCurso()" detail="false">
+      <ion-icon name="trash-outline" slot="start" color="danger" aria-hidden="true"></ion-icon>
+      <ion-label color="danger">
+        <span class="texto-baja">{{ bajaEnCurso() ? 'Eliminando…' : 'Darme de baja' }}</span>
+        <p>Elimina tu cuenta y tus datos personales</p>
+      </ion-label>
+    </ion-item>
+  </ion-list>
+</ion-content>

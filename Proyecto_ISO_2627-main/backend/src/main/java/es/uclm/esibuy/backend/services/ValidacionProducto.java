@@ -2,7 +2,9 @@ package es.uclm.esibuy.backend.services;
 
 import es.uclm.esibuy.backend.dao.CategoriaDAO;
 import es.uclm.esibuy.backend.dto.DatosProductoRequest;
+import es.uclm.esibuy.backend.dto.ModificarProductoRequest;
 import es.uclm.esibuy.backend.exceptions.InvalidProductException;
+import es.uclm.esibuy.backend.exceptions.StockModificadoException;
 import es.uclm.esibuy.backend.model.Producto;
 import jakarta.validation.Validator;
 
@@ -45,6 +47,22 @@ final class ValidacionProducto {
         if (request.stock() <= 0) {
             throw new InvalidProductException();
         }
+    }
+
+    /*
+     * Gestión de stock: si el stock cambió mientras el vendedor tenía abierto el formulario (por ejemplo,
+     * por una venta), no se pisa. Si el vendedor no tocó el stock (o puso justo el actual) se conserva el
+     * actual; si lo cambió a otro valor, se le avisa con el stock actual para que lo revise.
+     */
+    static int stockAGuardar(ModificarProductoRequest request, int stockActual) {
+        Integer stockAlAbrir = request.stockAnterior();
+        if (stockAlAbrir == null || stockAlAbrir == stockActual) {
+            return request.stock();
+        }
+        if (request.stock() == stockAlAbrir || request.stock() == stockActual) {
+            return stockActual;
+        }
+        throw new StockModificadoException(stockActual);
     }
 
     static void asignarDatos(Producto producto, DatosProductoRequest request, String nombreCategoria) {

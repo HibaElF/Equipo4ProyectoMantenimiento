@@ -11,10 +11,7 @@ import org.springframework.data.mongodb.MongoTransactionManager;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import es.uclm.esibuy.backend.dao.CarritoDAO;
 import es.uclm.esibuy.backend.dao.ClienteDAO;
-import es.uclm.esibuy.backend.dao.ListaProductosDAO;
-import es.uclm.esibuy.backend.dao.MetodoPagoDAO;
 import es.uclm.esibuy.backend.dao.PedidoDAO;
 import es.uclm.esibuy.backend.dao.ProductoDAO;
 import es.uclm.esibuy.backend.dao.VendedorDAO;
@@ -36,9 +33,7 @@ public class BajaUsuarioService {
             EnumSet.of(EstadoPedido.PAGADO_COMPLETADO, EstadoPedido.TRAMITADO_ENVIADO);
     private final ClienteDAO clienteDAO;
     private final VendedorDAO vendedorDAO;
-    private final CarritoDAO carritoDAO;
-    private final ListaProductosDAO listaProductosDAO;
-    private final MetodoPagoDAO metodoPagoDAO;
+    private final BorradoDatosUsuario borradoDatos;
     private final PedidoDAO pedidoDAO;
     private final ProductoDAO productoDAO;
     private final SesionService sesionService;
@@ -49,9 +44,7 @@ public class BajaUsuarioService {
     public BajaUsuarioService(
             ClienteDAO clienteDAO,
             VendedorDAO vendedorDAO,
-            CarritoDAO carritoDAO,
-            ListaProductosDAO listaProductosDAO,
-            MetodoPagoDAO metodoPagoDAO,
+            BorradoDatosUsuario borradoDatos,
             PedidoDAO pedidoDAO,
             ProductoDAO productoDAO,
             SesionService sesionService,
@@ -60,9 +53,7 @@ public class BajaUsuarioService {
             MongoTransactionManager transactionManager) {
         this.clienteDAO = clienteDAO;
         this.vendedorDAO = vendedorDAO;
-        this.carritoDAO = carritoDAO;
-        this.listaProductosDAO = listaProductosDAO;
-        this.metodoPagoDAO = metodoPagoDAO;
+        this.borradoDatos = borradoDatos;
         this.pedidoDAO = pedidoDAO;
         this.productoDAO = productoDAO;
         this.sesionService = sesionService;
@@ -82,9 +73,7 @@ public class BajaUsuarioService {
             for (Pedido pedido : pedidos) {
                 pedidoDAO.save(pedido.desvinculadoCliente());
             }
-            listaProductosDAO.deleteByUsuarioId(cliente.getId());
-            metodoPagoDAO.deleteByClienteId(cliente.getId());
-            carritoDAO.deleteById(cliente.getId());
+            borradoDatos.borrarDatosCliente(cliente.getId());
             clienteDAO.delete(cliente);
         });
         sesionService.cerrarSesiones(email);
@@ -105,7 +94,7 @@ public class BajaUsuarioService {
                     .filter(ruta -> ruta != null && !ruta.isBlank())
                     .toList();
             productoDAO.deleteAll(productos);
-            listaProductosDAO.deleteByUsuarioId(vendedor.getId());
+            borradoDatos.borrarListas(vendedor.getId());
             vendedorDAO.delete(vendedor);
             return rutasImagenes;
         });

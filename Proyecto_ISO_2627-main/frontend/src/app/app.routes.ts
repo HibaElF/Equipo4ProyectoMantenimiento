@@ -3,6 +3,9 @@ import { Home } from './pages/home/home';
 import { Login } from './pages/login/login';
 import { Register } from './pages/register/register';
 import { RecuperacionContrasena } from './pages/recuperacion-contrasena/recuperacion-contrasena';
+import { VerificarCorreo } from './pages/verificar-correo/verificar-correo';
+import { PoliticaPrivacidad } from './pages/legal/politica-privacidad';
+import { AvisoLegal } from './pages/legal/aviso-legal';
 import { PanelAdministrador } from './pages/paneles/administrador';
 import { PanelCliente } from './pages/paneles/cliente';
 import { PanelVendedor } from './pages/paneles/vendedor';
@@ -19,10 +22,13 @@ import { Carrito } from './pages/carrito/carrito';
 import { Checkout } from './pages/checkout/checkout';
 import { Favoritos } from './pages/favoritos/favoritos';
 import { Listas } from './pages/listas/listas';
+import { Alertas } from './pages/alertas/alertas';
 
 import { Direcciones } from './pages/direcciones/direcciones';
 import { Pagos } from './pages/pagos/pagos';
 import { PedidosVendedor } from './pages/paneles/pedidos-vendedor';
+import { EstadisticasVendedor } from './pages/estadisticas/estadisticas-vendedor';
+import { EstadisticasAdmin } from './pages/estadisticas/estadisticas-admin';
 import { MisPedidos } from './pages/pedidos/mis-pedidos';
 import { NoEncontrada } from './pages/no-encontrada/no-encontrada';
 
@@ -49,6 +55,24 @@ export const routes: Routes = [
     path: 'recuperar-contrasena',
     title: 'Recuperar contraseña · ESIBuy',
     component: RecuperacionContrasena,
+    data: { cabecera: false }
+  },
+  {
+    path: 'verificar-correo',
+    title: 'Verificar correo · ESIBuy',
+    component: VerificarCorreo,
+    data: { cabecera: false }
+  },
+  {
+    path: 'politica-privacidad',
+    title: 'Política de privacidad · ESIBuy',
+    component: PoliticaPrivacidad,
+    data: { cabecera: false }
+  },
+  {
+    path: 'aviso-legal',
+    title: 'Aviso legal · ESIBuy',
+    component: AvisoLegal,
     data: { cabecera: false }
   },
   {
@@ -83,6 +107,13 @@ export const routes: Routes = [
     path: 'admin',
     title: 'Panel de administración · ESIBuy',
     component: PanelAdministrador,
+    canActivate: [rolGuard],
+    data: { rol: 'ADMIN' }
+  },
+  {
+    path: 'admin/estadisticas',
+    title: 'Estadísticas de la plataforma · ESIBuy',
+    component: EstadisticasAdmin,
     canActivate: [rolGuard],
     data: { rol: 'ADMIN' }
   },
@@ -137,6 +168,13 @@ export const routes: Routes = [
     data: { rol: 'CLIENTE' }
   },
   {
+    path: 'alertas',
+    title: 'Mis alertas · ESIBuy',
+    component: Alertas,
+    canActivate: [rolGuard],
+    data: { rol: 'CLIENTE' }
+  },
+  {
     path: 'carrito',
     title: 'Mi carrito · ESIBuy',
     component: Carrito,
@@ -168,6 +206,13 @@ export const routes: Routes = [
     path: 'vendedor/pedidos',
     title: 'Pedidos · ESIBuy',
     component: PedidosVendedor,
+    canActivate: [rolGuard],
+    data: { rol: 'VENDEDOR' }
+  },
+  {
+    path: 'vendedor/estadisticas',
+    title: 'Estadísticas de mi tienda · ESIBuy',
+    component: EstadisticasVendedor,
     canActivate: [rolGuard],
     data: { rol: 'VENDEDOR' }
   },

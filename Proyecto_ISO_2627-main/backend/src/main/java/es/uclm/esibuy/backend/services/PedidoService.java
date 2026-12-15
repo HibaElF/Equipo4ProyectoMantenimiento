@@ -23,6 +23,7 @@ import es.uclm.esibuy.backend.model.EstadoPedido;
 import es.uclm.esibuy.backend.model.LineaPedido;
 import es.uclm.esibuy.backend.model.Pedido;
 import es.uclm.esibuy.backend.dto.PedidoConsultaResponse;
+import es.uclm.esibuy.backend.exceptions.DatosNoValidosException;
 
 @Service
 public class PedidoService {
@@ -32,15 +33,17 @@ public class PedidoService {
     private final PedidoDAO pedidoDAO;
     private final TransactionTemplate transaccion;
     private final CompraPedido compra;
+    private final AlertaService alertaService;
 
     public PedidoService(CarritoService carritoService, CarritoDAO carritoDAO, ProductoDAO productoDAO,
             MetodoPagoDAO metodoPagoDAO, VendedorDAO vendedorDAO, PedidoDAO pedidoDAO,
-            MongoTransactionManager pedidoTransactionManager) {
+            MongoTransactionManager pedidoTransactionManager, AlertaService alertaService) {
         this.carritoService = carritoService;
         this.productoDAO = productoDAO;
         this.pedidoDAO = pedidoDAO;
         this.transaccion = new TransactionTemplate(pedidoTransactionManager);
         this.compra = new CompraPedido(carritoService, carritoDAO, productoDAO, metodoPagoDAO, vendedorDAO, pedidoDAO);
+        this.alertaService = alertaService;
     }
 
     // HU-50: devuelve un pedido por cada vendedor del carrito.
@@ -165,14 +168,21 @@ public class PedidoService {
         if (estadoActual == EstadoPedido.PAGADO_COMPLETADO) {
             for (LineaPedido linea : pedido.getLineas()) {
                 productoDAO.reponerStock(linea.productoId(), linea.cantidad());
+                avisarSiVuelveADisponible(linea);
             }
         }
 
         return PedidoConsultaResponse.de(cancelado);
     }
 
+    // Si el producto estaba agotado, las unidades devueltas lo vuelven a poner a la venta.
+    private void avisarSiVuelveADisponible(LineaPedido linea) {
+        productoDAO.findById(linea.productoId()).ifPresent(producto ->
+                alertaService.avisarSiVuelveADisponible(producto, producto.getStock() > linea.cantidad()));
+    }
+
     private void validarIdentificador(String id, String mensaje) {
-        if (id == null || id.isBlank() || id.length() > 128) throw new IllegalArgumentException(mensaje);
+        if (id == null || id.isBlank() || id.length() > 128) throw new DatosNoValidosException(mensaje);
     }
 
     private boolean esTransitoria(Throwable exception) {

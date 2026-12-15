@@ -53,12 +53,33 @@ class ProductoCatalogoServiceHU19Tests {
     @Mock
     private PedidoDAO pedidoDAO;
 
+    @Mock
+    private AlertaService alertaService;
+
     private ProductoService productoService;
 
     @BeforeEach
     void setUp() {
         productoService = new ProductoService(
-                productoDAO, vendedorDAO, categoriaDAO, validator, productoImagenService, clienteDAO, pedidoDAO);
+                productoDAO, vendedorDAO, categoriaDAO, validator, productoImagenService, clienteDAO, pedidoDAO, alertaService,
+                FirmaImagenService.sinFirma());
+    }
+
+    @Test
+    void elDetalleDevuelveLaUrlDeLaImagenFirmada() {
+        FirmaImagenService firmas = new FirmaImagenService(FirmaImagenServiceTests.CLAVE,
+                java.time.Duration.ofHours(2), java.time.Clock.systemUTC());
+        productoService = new ProductoService(productoDAO, vendedorDAO, categoriaDAO, validator,
+                productoImagenService, clienteDAO, pedidoDAO, alertaService, firmas);
+        Producto producto = crearProducto(ID_PRODUCTO, "Detalle", "Informática", 4, 50.0, 10, 20, false);
+        producto.setImagen("/product-images/b.png");
+        when(clienteDAO.findByEmail(EMAIL_CLIENTE)).thenReturn(Optional.of(crearCliente(true, true)));
+        when(productoDAO.findById(ID_PRODUCTO)).thenReturn(Optional.of(producto));
+
+        String imagen = productoService.consultarDetalleParaCliente(EMAIL_CLIENTE, ID_PRODUCTO).imagen();
+
+        assertTrue(imagen.startsWith("/product-images/b.png?exp="));
+        assertTrue(imagen.contains("&sig="));
     }
 
     @Test
